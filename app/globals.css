@@ -162,10 +162,8 @@ input { font: inherit; color: inherit; }
 .hint .label { display: block; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-2); font-weight: 700; margin-bottom: 2px; }
 .hint.ready:hover { border-color: var(--accent); transform: translateY(-1px); }
 .hint.open { border-style: solid; border-color: var(--accent); background: linear-gradient(135deg, #2a2550, #1f2130); animation: hint-flip .5s ease; }
-.hint.locked { opacity: .35; filter: grayscale(1); animation: crumble .6s ease; }
 .hint:disabled:not(.open) { opacity: .45; }
 @keyframes hint-flip { 0% { transform: rotateY(90deg); } 100% { transform: rotateY(0); } }
-@keyframes crumble { 0% { transform: rotate(0) scale(1); opacity: 1; } 30% { transform: rotate(-3deg) scale(1.03); } 60% { transform: rotate(2deg) scale(.97); } 100% { transform: rotate(0) scale(1); } }
 
 /* ---------- status chips ---------- */
 

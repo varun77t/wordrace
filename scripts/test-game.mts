@@ -1,6 +1,6 @@
 // Run: node scripts/test-game.mts
 import assert from "node:assert/strict";
-import { scoreGuess, greenPositions, rankPlayers } from "../lib/game.ts";
+import { scoreGuess, hintUnlocked, rankPlayers } from "../lib/game.ts";
 
 const cases: [guess: string, answer: string, want: string][] = [
   ["crane", "crane", "ccccc"],
@@ -13,8 +13,11 @@ const cases: [guess: string, answer: string, want: string][] = [
 ];
 for (const [g, a, want] of cases) assert.equal(scoreGuess(g, a), want, `${g} vs ${a}`);
 
-assert.equal(greenPositions(["caaaa", "acaaa", "caaaa"]), 2);
-assert.equal(greenPositions(["caaaa", "caaaa"]), 1); // same position twice = still 1
+// Hint 1 unlocks on try 5 (after 4 guesses), hint 2 on try 6 (after 5 guesses).
+assert.equal(hintUnlocked(0, 3), false);
+assert.equal(hintUnlocked(0, 4), true);
+assert.equal(hintUnlocked(1, 4), false);
+assert.equal(hintUnlocked(1, 5), true);
 
 const t = "2026-01-01";
 const ranked = rankPlayers([

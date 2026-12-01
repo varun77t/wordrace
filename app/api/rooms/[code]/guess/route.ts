@@ -1,12 +1,12 @@
 import { after } from "next/server";
-import { GREENS_TO_LOCK_HINTS, MAX_GUESSES, greenPositions, scoreGuess } from "@/lib/game";
+import { MAX_GUESSES, scoreGuess } from "@/lib/game";
 import { VALID_WORDS } from "@/lib/valid-words";
 import { body, db, handle, HttpError, json, loadContext, normalizeCode } from "@/lib/server/db";
 import { finishRoundIfDone } from "@/lib/server/rounds";
 
 type RouteCtx = { params: Promise<{ code: string }> };
 
-// POST /api/rooms/:code/guess  { playerId, token, word } -> { pattern, status, solvedMs, hintsLocked }
+// POST /api/rooms/:code/guess  { playerId, token, word } -> { pattern, status, solvedMs }
 // Round-trips: 1 (parallel context load) + 1 (insert guard) + 1 (player update). Round wrap-up runs after the response.
 export const POST = handle(async (req: Request, ctx: RouteCtx) => {
   const arrivedAt = Date.now(); // solve time is measured at arrival, so DB latency never affects the race
@@ -40,7 +40,6 @@ export const POST = handle(async (req: Request, ctx: RouteCtx) => {
   const failed = !solved && newRows.length >= MAX_GUESSES;
   const status = solved ? "solved" : failed ? "failed" : "playing";
   const solvedMs = solved ? arrivedAt - startMs : null;
-  const hintsLocked = me.hints_locked || greenPositions(newRows) >= GREENS_TO_LOCK_HINTS;
 
   await db()
     .from("players")
@@ -49,11 +48,10 @@ export const POST = handle(async (req: Request, ctx: RouteCtx) => {
       status,
       solved_ms: solvedMs,
       finished_at: solved || failed ? new Date(arrivedAt).toISOString() : null,
-      hints_locked: hintsLocked,
     })
     .eq("id", me.id);
 
   if (solved || failed) after(() => finishRoundIfDone(code, room.round));
 
-  return json({ pattern, status, solvedMs, hintsLocked });
+  return json({ pattern, status, solvedMs });
 });

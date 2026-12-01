@@ -17,7 +17,7 @@ A 5-letter, 6-guess word game where up to 6 friends race on the **same hidden wo
 - Stack: **Next.js (App Router, TS) + Supabase** (Postgres + Realtime). Deploy on Vercel.
 - Rooms: 6-char code (no ambiguous chars like 0/O/1/I), up to **6 players**, host starts each round, rematch picks a fresh word and keeps a running score.
 - Race: host presses Start → server sets `start_at = now + 3.5s` → synced 3-2-1. **Fastest solve wins.** Unsolved players ranked by best row (greens, then yellows). No opponent boards during play; results are shown when the round ends.
-- Hints: 2 per round. **Hint 1 = synonym (unlocks on try 5), Hint 2 = meaning (unlocks on try 6)**. Once a player has found **2 green positions**, any unused hints lock; already-revealed ones stay visible. The results screen shows a 💡 for each hint used.
+- Hints: 2 per round. **Hint 1 = synonym (unlocks on try 5), Hint 2 = meaning (unlocks on try 6)**. The results screen shows a 💡 for each hint used.
 - Original name and palette; same grid + on-screen keyboard layout as the genre, plus extra animation (tile pop, flip reveal, row shake, win bounce, countdown, confetti).
 
 ## Security model
@@ -51,4 +51,4 @@ A 5-letter, 6-guess word game where up to 6 friends race on the **same hidden wo
 ## Verification
 - Unit test scoring (`lib/game.ts`) incl. duplicate letters.
 - Word list script passes.
-- Two browser tabs: create room, join with code, start, play both to completion; confirm hints lock after 2 greens, answer never in any client network response before round end.
+- Two browser tabs: create room, join with code, start, play both to completion; confirm hints unlock only on tries 5 and 6, answer never in any client network response before round end.

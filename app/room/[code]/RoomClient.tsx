@@ -304,8 +304,6 @@ export default function RoomClient() {
               {playing && !myDone && (
                 <Hints
                   hints={hints}
-                  // Don't reveal the lock (and so the greens) before this row's tiles have flipped.
-                  locked={!!me?.hints_locked && revealed === guesses.length}
                   guessesMade={revealed}
                   busy={hintBusy}
                   canUse={canType}

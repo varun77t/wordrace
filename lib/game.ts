@@ -4,7 +4,6 @@ export const WORD_LENGTH = 5;
 export const MAX_GUESSES = 6;
 export const MAX_PLAYERS = 6;
 export const MAX_HINTS = 2;
-export const GREENS_TO_LOCK_HINTS = 2;
 /** Hint i unlocks once the player has made this many guesses: hint 1 on the 5th try, hint 2 on the 6th. */
 export const HINT_UNLOCK_AFTER = [4, 5] as const;
 export const hintUnlocked = (i: number, guessesMade: number) => guessesMade >= (HINT_UNLOCK_AFTER[i] ?? Infinity);
@@ -38,18 +37,6 @@ export function scoreGuess(guess: string, answer: string): Pattern {
   return marks.join("");
 }
 
-/** Distinct positions a player has ever turned green this round. */
-export function greenPositions(rows: Pattern[]): number {
-  let mask = 0;
-  for (const r of rows) for (let i = 0; i < r.length; i++) if (r[i] === "c") mask |= 1 << i;
-  let n = 0;
-  while (mask) {
-    n += mask & 1;
-    mask >>= 1;
-  }
-  return n;
-}
-
 export type PlayerStatus = "waiting" | "playing" | "solved" | "failed";
 export type RoomStatus = "lobby" | "countdown" | "playing" | "finished";
 
@@ -62,7 +49,7 @@ export interface PublicPlayer {
   solved_ms: number | null;
   finished_at: string | null;
   hints_used: number;
-  hints_locked: boolean;
+  hints_locked: boolean; // legacy column, always false
   ready: boolean;
   score: number;
   wins: number;

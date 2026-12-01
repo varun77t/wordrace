@@ -10,15 +10,12 @@ const LABELS = ["Hint 1 · Synonym", "Hint 2 · Meaning"];
 
 export function Hints({
   hints,
-  locked,
   guessesMade,
   busy,
   canUse,
   onUse,
 }: {
   hints: Hint[];
-  /** gone for good: the player found 2 greens */
-  locked: boolean;
   guessesMade: number;
   busy: boolean;
   canUse: boolean;
@@ -38,20 +35,18 @@ export function Hints({
             );
           const isNext = i === hints.length;
           const unlocked = hintUnlocked(i, guessesMade);
-          const ready = isNext && unlocked && !locked && canUse && !busy;
+          const ready = isNext && unlocked && canUse && !busy;
           let text: string;
-          if (locked) text = "🔒 Gone";
-          else if (!unlocked) text = `🔒 Unlocks on try ${HINT_UNLOCK_AFTER[i] + 1}`;
+          if (!unlocked) text = `🔒 Unlocks on try ${HINT_UNLOCK_AFTER[i] + 1}`;
           else if (busy && isNext) text = "Revealing…";
           else if (isNext) text = "Tap to reveal";
           else text = "Use hint 1 first";
           return (
             <button
               key={i}
-              className={`hint ${locked ? "locked" : ready ? "ready" : ""}`}
+              className={`hint ${ready ? "ready" : ""}`}
               disabled={!ready}
               onClick={onUse}
-              title={locked ? "Gone — you found 2 greens" : undefined}
             >
               <span className="label">{LABELS[i]}</span>
               {text}
@@ -59,11 +54,6 @@ export function Hints({
           );
         })}
       </div>
-      {locked && hints.length < MAX_HINTS && (
-        <div className="muted" style={{ fontSize: 12 }}>
-          You found 2 greens — remaining hints are gone.
-        </div>
-      )}
     </div>
   );
 }

@@ -135,7 +135,7 @@ export default function Home() {
           <b style={{ color: "var(--correct)" }}>Green</b> = right letter, right spot ·{" "}
           <b style={{ color: "var(--present)" }}>Amber</b> = in the word, wrong spot.
           <br />
-          Two hints per round (synonym, then meaning) — they vanish once you find 2 greens.
+          Stuck? A synonym hint unlocks on your 5th try, and the meaning on your 6th.
         </section>
       </div>
     </main>
