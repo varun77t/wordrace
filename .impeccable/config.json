@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "bounce-easing",
+        "value": "bounce",
+        "createdAt": "2026-12-01T12:10:40.333Z",
+        "reason": "Claude: literal celebratory hop on the solved row, a genre-standard win cue matching the user's request for extra game animations"
+      }
+    ]
+  }
+}

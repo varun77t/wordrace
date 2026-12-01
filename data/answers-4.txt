@@ -1,0 +1,267 @@
+table|desk|A piece of furniture with a flat top and legs
+taste|flavour|The sensation of flavour in the mouth
+teach|instruct|To help someone learn
+teeth|fangs|The hard white parts in your mouth used for biting
+tempo|pace|The speed of a piece of music
+thank|show gratitude|To express gratitude
+theme|topic|The main subject or idea
+thick|dense|Wide from one side to the other; dense
+thief|robber|A person who steals
+thing|object|An item or object
+think|ponder|To use your mind to consider something
+third|tertiary|Coming after the second
+thorn|prickle|A sharp point on a plant stem
+throw|toss|To send something through the air with your hand
+thumb|digit|The short thick first finger on your hand
+tiger|big cat|A large striped wild cat
+tight|snug|Firmly fixed; close-fitting
+timer|stopwatch|A device that measures time
+tired|sleepy|Needing rest or sleep
+title|heading|The name of a book, film or song
+toast|grilled bread|Browned bread, or a drink to honour someone
+today|this day|On this present day
+token|symbol|A sign or symbol; a voucher
+tooth|fang|One of the hard white parts in the mouth
+topic|subject|The subject being discussed
+torch|flashlight|A portable light
+total|sum|The whole amount
+touch|feel|To put your hand on something
+tough|strong|Strong and difficult to break or do
+tower|spire|A tall narrow building
+toxic|poisonous|Harmful or poisonous
+trace|track|A mark or sign left behind
+track|path|A rough path, or a racing circuit
+trade|exchange|The buying and selling of goods
+trail|path|A path through countryside
+train|railway|A series of connected carriages on rails
+trash|garbage|Waste material
+treat|reward|Something special that gives pleasure
+trend|fashion|A general direction of change
+trial|test|A test, or a case in court
+tribe|clan|A group of families sharing culture
+trick|prank|A clever act to deceive or entertain
+truck|lorry|A large vehicle for carrying goods
+truly|honestly|Genuinely; sincerely
+trust|faith|Belief that someone is honest and reliable
+truth|fact|That which is true
+tulip|flower|A cup-shaped spring flower
+twice|two times|Two times
+twist|turn|To turn something around
+uncle|relative|The brother of your father or mother
+under|beneath|Below something
+union|alliance|A joining together; a workers' organisation
+unity|togetherness|The state of being one
+until|till|Up to the time of
+upper|higher|Located above another part
+upset|distressed|Unhappy or worried
+urban|city|Relating to a town or city
+usual|normal|Happening most often
+valid|legitimate|Legally or logically acceptable
+value|worth|How much something is worth
+vapor|steam|A mist of tiny drops in the air
+video|recording|A recording of moving pictures
+virus|germ|A tiny infectious agent, or harmful software
+visit|call on|To go to see someone or somewhere
+vital|essential|Absolutely necessary
+vivid|bright|Intensely bright or clear
+vocal|spoken|Relating to the voice
+voice|speech|The sound you make when speaking or singing
+voter|elector|A person who votes
+wagon|cart|A four-wheeled vehicle pulled by horses
+waist|midriff|The narrow part of the body above the hips
+watch|observe|To look at something for a while; a wristwatch
+water|liquid|The clear liquid in rivers, seas and rain
+weary|tired|Very tired
+weird|strange|Very unusual or odd
+whale|sea mammal|A huge mammal that lives in the ocean
+wheat|grain|A cereal plant used to make flour
+wheel|tyre|A round object that turns on an axle
+white|pale|The colour of snow or milk
+whole|entire|All of something
+width|breadth|The measurement from side to side
+witch|sorceress|A woman thought to have magic powers
+woman|lady|An adult female person
+world|globe|The Earth and all the people on it
+worry|anxiety|To feel anxious about something
+worse|inferior|Of poorer quality
+worst|poorest|Of the lowest quality
+worth|value|The value of something
+wound|injury|An injury to the body
+write|record|To put words on paper or a screen
+wrong|incorrect|Not correct
+yacht|sailboat|A large boat used for pleasure or racing
+yield|produce|To produce, or to give way
+young|youthful|Having lived for a short time
+youth|adolescence|The time of being young
+zebra|striped horse|An African animal with black and white stripes
+bacon|n/a|n/a
+eagle|n/a|n/a
+email|message|A message sent electronically
+emoji|smiley|A small digital picture used to express emotion
+enjoy|n/a|n/a
+fairy|sprite|A small magical being with wings
+fault|blame|Responsibility for a mistake
+favor|kindness|An act of kindness
+fiber|thread|A thin strand; roughage in food
+fresh|n/a|n/a
+fault|n/a|n/a
+flair|talent|A natural ability to do something well
+flame|n/a|n/a
+fling|throw|To throw forcefully
+flirt|tease|To behave as if attracted to someone, playfully
+foggy|misty|Full of fog; unclear
+frown|scowl|A facial expression of displeasure
+giddy|dizzy|Excited and light-headed
+glare|stare|To stare angrily; a strong dazzling light
+gloom|darkness|Partial darkness or sadness
+goofy|silly|Foolish in a harmless way
+gravy|sauce|A sauce made from meat juices
+grumpy|n/a|n/a
+guilt|remorse|The feeling of having done wrong
+handy|useful|Convenient and useful
+hasty|hurried|Done too quickly
+haunt|spook|To visit as a ghost
+heavy|n/a|n/a
+hedge|shrub|A line of bushes forming a fence
+hinge|joint|A movable joint on which a door swings
+hippo|river horse|A large African animal that lives near rivers
+honor|respect|High respect and esteem
+hover|float|To stay in one place in the air
+hunch|feeling|A guess based on intuition
+igloo|snow house|A dome-shaped house made from blocks of snow
+irony|sarcasm|Saying the opposite of what you mean
+jolly|cheerful|Happy and cheerful
+juicy|succulent|Full of juice
+karma|destiny|The idea that actions bring matching consequences
+kayak|canoe|A narrow covered boat moved with a double paddle
+kiosk|booth|A small stand selling newspapers or snacks
+knee|n/a|n/a
+koala|marsupial|A tree-dwelling Australian animal that eats eucalyptus
+lemon|n/a|n/a
+lever|bar|A bar used to lift or move something
+linen|cloth|Fabric made from flax
+liver|organ|An organ that cleans the blood
+lodge|cabin|A small house in the countryside
+lofty|high|Very tall or noble
+lousy|awful|Very bad
+lunar|moon-related|Relating to the moon
+lyric|verse|The words of a song
+mango|n/a|n/a
+manor|mansion|A large country house
+maple|tree|A tree with broad leaves, source of a sweet syrup
+marry|wed|To become husband or wife
+marsh|swamp|An area of wet, muddy land
+messy|untidy|Dirty or disordered
+mimic|imitate|To copy someone's actions or voice
+minty|fresh|Tasting of mint
+moist|damp|Slightly wet
+moody|temperamental|Having unpredictable changes of mood
+motto|slogan|A short phrase expressing a belief
+muddy|dirty|Covered in mud
+mural|wall painting|A large painting on a wall
+naive|innocent|Lacking experience of life
+nanny|babysitter|A person employed to look after children
+nerdy|geeky|Very interested in technical or academic things
+newly|recently|Just recently
+ninja|warrior|A Japanese warrior trained in stealth
+noisy|loud|Making a lot of noise
+nutty|crazy|Tasting of nuts; slightly mad
+onset|beginning|The start of something
+opium|drug|A drug made from poppies
+otter|water mammal|A playful furry animal that swims
+outdo|surpass|To do better than someone
+paddy|rice field|A field where rice is grown
+panda|bear|A black and white bear from China
+parade|n/a|n/a
+pasta|n/a|n/a
+pearl|n/a|n/a
+penguin|n/a|n/a
+perky|cheerful|Lively and cheerful
+petal|leaf|One of the coloured parts of a flower
+picky|fussy|Hard to please
+piggy|n/a|n/a
+pinch|squeeze|To squeeze between finger and thumb
+plaza|square|An open public space in a town
+plump|chubby|Rounded in shape
+poker|card game|A card game played for money
+polka|dance|A lively dance; a pattern of dots
+pouch|bag|A small bag
+prank|trick|A playful practical joke
+prawn|shrimp|A shellfish similar to a shrimp
+proxy|substitute|A person allowed to act for another
+pulse|heartbeat|The regular beat of blood through arteries
+puppy|n/a|n/a
+quack|duck noise|The sound a duck makes
+queue|line|A line of people waiting
+quirk|oddity|An unusual habit
+rainy|wet|Having a lot of rain
+ranch|farm|A large farm for cattle or horses
+raven|crow|A large black bird
+razor|blade|A sharp tool for shaving
+relic|artifact|An object surviving from the past
+rhyme|verse|Words that end with the same sound
+rhino|horned animal|A large animal with a horn on its nose
+risky|n/a|n/a
+rusty|corroded|Covered in rust; out of practice
+salty|briny|Tasting of salt
+sandy|gritty|Covered in sand
+sassy|cheeky|Bold and lively
+sauna|steam room|A small hot room for relaxing in steam
+savor|relish|To enjoy something slowly
+scarf|n/a|n/a
+scoop|ladle|A deep spoon, or an exclusive news story
+shady|suspicious|Sheltered from sun; seemingly dishonest
+shiny|glossy|Reflecting light
+shrug|n/a|n/a
+siren|alarm|A loud warning device
+skate|glide|To glide on ice or wheels
+sleek|smooth|Smooth and glossy
+slimy|slippery|Covered in slime
+sloth|laziness|A slow-moving tree animal; laziness
+smoky|hazy|Filled with smoke
+sneak|creep|To move quietly and secretly
+snowy|wintry|Covered in snow
+soapy|sudsy|Full of soap
+spicy|hot|Strongly flavoured with spices
+spike|point|A sharp point
+spoil|ruin|To damage something
+spoof|parody|A humorous imitation
+spray|n/a|n/a
+squid|cephalopod|A sea creature with ten arms
+stain|mark|A mark that is hard to remove
+stamp|n/a|n/a
+stink|smell bad|To have a strong bad smell
+stool|seat|A seat without a back
+storm|n/a|n/a
+sunny|n/a|n/a
+swamp|marsh|An area of wet, spongy land
+sweat|perspiration|Liquid from your skin when hot
+syrup|sweet liquid|A thick sweet liquid
+tacky|cheap|Showing poor taste
+tango|dance|A passionate ballroom dance from Argentina
+tasty|delicious|Having a good flavour
+teddy|stuffed bear|A soft toy bear
+tempt|lure|To attract someone to do something
+tense|nervous|Unable to relax; stretched tight
+thief|n/a|n/a
+tipsy|slightly drunk|A little drunk
+toddy|n/a|n/a
+tonic|remedy|A drink that refreshes; a medicine
+tramp|wanderer|A person who travels on foot
+tutor|teacher|A private teacher
+twirl|spin|To spin around
+umpire|n/a|n/a
+unzip|open|To open a zip
+usher|guide|A person who shows people to their seats
+vegan|plant-based|A person who eats no animal products
+venom|poison|Poison from a snake or spider
+villa|mansion|A large house with gardens
+viral|spreading|Spreading quickly online; caused by a virus
+vodka|spirit|A clear alcoholic drink from Russia
+vowel|letter|The letters a, e, i, o, u
+wacky|zany|Funny in a strange way
+waltz|dance|A ballroom dance in three-four time
+windy|breezy|With a lot of wind
+woozy|dizzy|Unsteady or confused
+yummy|delicious|Very tasty
+zesty|lively|Having a strong pleasant flavour

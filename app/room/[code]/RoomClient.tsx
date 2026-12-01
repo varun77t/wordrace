@@ -1,0 +1,564 @@
+"use client";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import { api, clearSession, lastName, loadSession, saveSession, serverNow, supa, type Session } from "@/lib/client";
+import {
+  MAX_GUESSES,
+  WORD_LENGTH,
+  formatMs,
+  rankPlayers,
+  type PublicPlayer,
+  type PublicRoom,
+} from "@/lib/game";
+import { VALID_WORDS } from "@/lib/valid-words";
+import { Board, revealDuration, type GuessRow } from "@/components/Board";
+import { Keyboard, letterStates } from "@/components/Keyboard";
+import { Hints, type Hint } from "@/components/Hints";
+import { Confetti, Countdown, RaceClock } from "@/components/Effects";
+
+type Toast = { id: number; text: string };
+
+export default function RoomClient() {
+  const { code: rawCode } = useParams<{ code: string }>();
+  const code = String(rawCode).toUpperCase();
+  const router = useRouter();
+
+  const [session, setSession] = useState<Session | null>(null);
+  const [ready, setReady] = useState(false);
+  const [room, setRoom] = useState<PublicRoom | null>(null);
+  const [players, setPlayers] = useState<PublicPlayer[]>([]);
+  const [missing, setMissing] = useState(false);
+
+  const [guesses, setGuesses] = useState<GuessRow[]>([]);
+  const [revealed, setRevealed] = useState(0); // rows whose flip has finished
+  const [current, setCurrent] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [shake, setShake] = useState(false);
+  const [winRow, setWinRow] = useState<number | null>(null);
+  const [hints, setHints] = useState<Hint[]>([]);
+  const [hintBusy, setHintBusy] = useState(false);
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const [countdownSeen, setCountdownSeen] = useState(0); // round number whose countdown finished
+  const [confetti, setConfetti] = useState(0);
+  const [hideResults, setHideResults] = useState(false);
+  const loadedRound = useRef<number | null>(null);
+
+  const toast = useCallback((text: string) => {
+    const id = Date.now() + Math.random();
+    setToasts((t) => [...t.slice(-2), { id, text }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 1900);
+  }, []);
+
+  // ---------- session ----------
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time sync from localStorage / new round reset
+    setSession(loadSession(code));
+    setReady(true);
+  }, [code]);
+
+  // ---------- live room state ----------
+  const sessionRef = useRef<Session | null>(null);
+  useEffect(() => {
+    sessionRef.current = session;
+  }, [session]);
+
+  const refresh = useCallback(async () => {
+    const asked = sessionRef.current?.playerId; // only trust a fetch that started after we had a session
+    const [{ data: r }, { data: ps }] = await Promise.all([
+      supa().from("rooms").select("*").eq("code", code).maybeSingle(),
+      supa().from("players").select("*").eq("room_code", code).order("joined_at"),
+    ]);
+    if (!r) {
+      setMissing(true);
+      return;
+    }
+    setRoom(r as PublicRoom);
+    setPlayers((ps ?? []) as PublicPlayer[]);
+    // Our saved player no longer exists (left, or room was reset): ask to join again.
+    if (asked && sessionRef.current?.playerId === asked && !(ps ?? []).some((p) => p.id === asked)) {
+      clearSession(code);
+      setSession(null);
+    }
+  }, [code]);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch; state is set after await
+    refresh();
+    const ch = supa()
+      .channel(`room-${code}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "rooms", filter: `code=eq.${code}` }, () => refresh())
+      .on("postgres_changes", { event: "*", schema: "public", table: "players", filter: `room_code=eq.${code}` }, () =>
+        refresh()
+      )
+      .subscribe();
+    const poll = setInterval(refresh, 5000); // safety net if realtime drops
+    return () => {
+      clearInterval(poll);
+      supa().removeChannel(ch);
+    };
+  }, [code, refresh]);
+
+  const me = players.find((p) => p.id === session?.playerId) ?? null;
+
+  // ---------- new round / restore after refresh ----------
+  useEffect(() => {
+    if (!room || !session || !me) return;
+    if (loadedRound.current === room.round) return;
+    loadedRound.current = room.round;
+    setGuesses([]);
+    setRevealed(0);
+    setCurrent("");
+    setWinRow(null);
+    setHints([]);
+    setHideResults(false);
+    if (room.round === 0) return;
+    api<{ guesses: { word: string; pattern: string }[]; hints: Hint[]; round: number }>(`/${code}/me`, session)
+      .then((r) => {
+        if (r.round !== room.round) return;
+        setGuesses(r.guesses);
+        setRevealed(r.guesses.length);
+        setHints(r.hints);
+        // Already past the countdown? don't replay it.
+        if (room.start_at && serverNow() > Date.parse(room.start_at) + 500) setCountdownSeen(room.round);
+      })
+      .catch(() => {});
+  }, [room, session, me, code]);
+
+  // ---------- derived ----------
+  const startAt = room?.start_at ? Date.parse(room.start_at) : 0;
+  const playing = room?.status === "playing";
+  const showCountdown = playing && me?.status === "playing" && countdownSeen !== room!.round && serverNow() < startAt + 700;
+  const myDone = me?.status === "solved" || me?.status === "failed";
+  const canType = playing && me?.status === "playing" && !showCountdown && !busy && serverNow() >= startAt;
+  const isHost = !!me && room?.host_player_id === me.id;
+  const keyStates = useMemo(() => letterStates(guesses.slice(0, revealed)), [guesses, revealed]);
+
+  // ---------- input ----------
+  const submit = useCallback(async () => {
+    if (!session || !canType) return;
+    const word = current;
+    const bad = (msg: string) => {
+      toast(msg);
+      setShake(true);
+      setTimeout(() => setShake(false), 520);
+    };
+    if (word.length < WORD_LENGTH) return bad("Not enough letters");
+    if (!VALID_WORDS.has(word)) return bad("Not in word list");
+    setBusy(true);
+    try {
+      const r = await api<{ pattern: string; status: string; solvedMs: number | null }>(`/${code}/guess`, {
+        ...session,
+        word,
+      });
+      const rowIndex = guesses.length;
+      setGuesses((g) => [...g, { word, pattern: r.pattern, animate: true }]);
+      setCurrent("");
+      setTimeout(() => {
+        setRevealed(rowIndex + 1);
+        setBusy(false);
+        if (r.status === "solved") {
+          setWinRow(rowIndex);
+          setConfetti((c) => c + 1);
+          toast(["Genius!", "Brilliant!", "Splendid!", "Great!", "Nice!", "Phew!"][rowIndex] + `  ${formatMs(r.solvedMs)}`);
+        } else if (r.status === "failed") {
+          toast("Out of guesses");
+        }
+      }, revealDuration());
+    } catch (e) {
+      setBusy(false);
+      bad((e as Error).message);
+    }
+  }, [session, canType, current, code, guesses.length, toast]);
+
+  const onKey = useCallback(
+    (k: string) => {
+      if (!canType) return;
+      if (k === "enter") return void submit();
+      if (k === "back") return setCurrent((c) => c.slice(0, -1));
+      setCurrent((c) => (c.length < WORD_LENGTH ? c + k : c));
+    },
+    [canType, submit]
+  );
+
+  async function requestHint() {
+    if (!session) return;
+    setHintBusy(true);
+    try {
+      const r = await api<{ hints: Hint[] }>(`/${code}/hint`, session);
+      setHints(r.hints);
+    } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      setHintBusy(false);
+    }
+  }
+
+  async function hostAction(path: "start" | "end") {
+    if (!session) return;
+    try {
+      await api(`/${code}/${path}`, session);
+      refresh();
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  }
+
+  async function leave() {
+    if (session) await api(`/${code}/leave`, session).catch(() => {});
+    clearSession(code);
+    router.push("/");
+  }
+
+  // ---------- render ----------
+  if (missing)
+    return (
+      <Centered>
+        <h2 className="display">Room {code} doesn&apos;t exist</h2>
+        <p className="muted">It may have closed when everyone left.</p>
+        <Link href="/" className="btn">
+          Back home
+        </Link>
+      </Centered>
+    );
+
+  if (!ready || !room) return <Centered><p className="muted">Loading room…</p></Centered>;
+
+  if (!session)
+    return (
+      <JoinInline
+        code={code}
+        onJoined={(s) => {
+          setSession(s);
+          refresh();
+        }}
+      />
+    );
+
+  const finished = room.status === "finished";
+  const lobby = room.status === "lobby";
+
+  return (
+    <main style={{ minHeight: "100dvh", display: "flex", flexDirection: "column", alignItems: "center" }}>
+      <TopBar code={code} round={room.round} onLeave={leave} right={playing && !showCountdown ? <RaceClock startAt={startAt} stopAt={me?.finished_at ? Date.parse(me.finished_at) : null} /> : null} />
+
+      {lobby && <Lobby code={code} players={players} meId={me?.id ?? null} hostId={room.host_player_id} isHost={isHost} onStart={() => hostAction("start")} />}
+
+      {!lobby && (
+        <div style={{ flex: 1, width: "100%", maxWidth: 560, display: "flex", flexDirection: "column", alignItems: "center", gap: "var(--stack-gap)", padding: "10px 10px var(--pad-bottom)" }}>
+
+          {me?.status === "waiting" ? (
+            <div className="card" style={{ padding: 20, textAlign: "center", marginTop: 20 }}>
+              <h3 className="display" style={{ margin: 0 }}>Round in progress</h3>
+              <p className="muted">You&apos;ll race from the next round.</p>
+            </div>
+          ) : (
+            <>
+              <Board guesses={guesses} current={current} shake={shake} winRow={winRow} />
+              {playing && !myDone && (
+                <Hints
+                  hints={hints}
+                  // Don't reveal the lock (and so the greens) before this row's tiles have flipped.
+                  locked={!!me?.hints_locked && revealed === guesses.length}
+                  busy={hintBusy}
+                  canUse={canType}
+                  onUse={requestHint}
+                />
+              )}
+              {playing && myDone && (
+                <p className="muted" style={{ margin: 0 }}>
+                  {me?.status === "solved" ? `Solved in ${formatMs(me.solved_ms)} — waiting for the others…` : "Out of guesses — waiting for the others…"}
+                </p>
+              )}
+              {/* Small flexible gap: keyboard sits just under the hints, not pinned to the bottom edge */}
+              <div style={{ flex: 1, maxHeight: 24 }} />
+              <Keyboard states={keyStates} onKey={onKey} disabled={!canType} />
+            </>
+          )}
+
+          {playing && isHost && players.some((p) => p.status === "playing") && myDone && (
+            <button className="btn small ghost" onClick={() => hostAction("end")}>
+              End round now
+            </button>
+          )}
+        </div>
+      )}
+
+      {showCountdown && <Countdown startAt={startAt} onDone={() => setCountdownSeen(room.round)} />}
+
+      {finished && !hideResults && (
+        <Results room={room} players={players} meId={me?.id ?? null} isHost={isHost} onNext={() => hostAction("start")} onClose={() => setHideResults(true)} />
+      )}
+      {finished && hideResults && (
+        <button className="btn small" style={{ position: "fixed", bottom: 20, right: 20 }} onClick={() => setHideResults(false)}>
+          Results
+        </button>
+      )}
+
+      {confetti > 0 && <Confetti key={confetti} />}
+
+      <div className="toast-wrap" aria-live="polite">
+        {toasts.map((t) => (
+          <div key={t.id} className="toast">
+            {t.text}
+          </div>
+        ))}
+      </div>
+    </main>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+function Centered({ children }: { children: React.ReactNode }) {
+  return (
+    <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center", textAlign: "center", padding: 20 }}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10 }}>{children}</div>
+    </main>
+  );
+}
+
+function TopBar({ code, round, onLeave, right }: { code: string; round: number; onLeave: () => void; right: React.ReactNode }) {
+  return (
+    <header style={{ width: "100%", borderBottom: "1px solid var(--border)", padding: "10px 12px", display: "flex", alignItems: "center", gap: 10 }}>
+      <Link href="/" className="display" style={{ fontWeight: 800, letterSpacing: ".06em", color: "var(--text)", textDecoration: "none" }}>
+        WORD<span style={{ color: "var(--correct)" }}>RACE</span>
+      </Link>
+      <span className="muted" style={{ fontSize: 13, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+        Room <b style={{ color: "var(--text)", letterSpacing: ".12em" }}>{code}</b>
+        {round > 0 && <> · R{round}</>}
+      </span>
+      <div style={{ flex: 1 }} />
+      {right}
+      <button className="btn small ghost" onClick={onLeave}>
+        Leave
+      </button>
+    </header>
+  );
+}
+
+function Lobby({
+  code,
+  players,
+  meId,
+  hostId,
+  isHost,
+  onStart,
+}: {
+  code: string;
+  players: PublicPlayer[];
+  meId: string | null;
+  hostId: string | null;
+  isHost: boolean;
+  onStart: () => void;
+}) {
+  const [copied, setCopied] = useState(false);
+  const share = async () => {
+    const url = `${location.origin}/room/${code}`;
+    try {
+      if (navigator.share) await navigator.share({ title: "Join my Wordrace", text: `Room code ${code}`, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      }
+    } catch {}
+  };
+  return (
+    <div style={{ width: "min(440px, 94vw)", display: "flex", flexDirection: "column", gap: 16, marginTop: 28 }}>
+      <div className="card" style={{ padding: 22, textAlign: "center" }}>
+        <div className="muted" style={{ fontSize: 13 }}>Share this code with friends</div>
+        <div style={{ display: "flex", justifyContent: "center", gap: 6, margin: "12px 0 16px" }}>
+          {[...code].map((ch, i) => (
+            <span key={i} className="tile p reveal" style={{ animationDelay: `${i * 80}ms`, ["--tile" as string]: "46px" }}>
+              {ch}
+            </span>
+          ))}
+        </div>
+        <button className="btn small ghost" onClick={share}>
+          {copied ? "Link copied ✓" : "Copy invite link"}
+        </button>
+      </div>
+
+      <div className="card" style={{ padding: 18 }}>
+        <div className="muted" style={{ fontSize: 13, marginBottom: 10 }}>Players ({players.length}/6)</div>
+        <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8 }}>
+          {players.map((p, i) => (
+            <li key={p.id} style={{ display: "flex", alignItems: "center", gap: 10, animation: `toast-in .3s ease ${i * 60}ms both` }}>
+              <Avatar name={p.name} />
+              <span style={{ fontWeight: 600 }}>{p.name}</span>
+              {p.id === hostId && <span className="muted" style={{ fontSize: 12 }}>host</span>}
+              {p.id === meId && <span className="muted" style={{ fontSize: 12 }}>(you)</span>}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {isHost ? (
+        <button className="btn" onClick={onStart}>
+          {players.length > 1 ? "Start the race" : "Start (solo practice)"}
+        </button>
+      ) : (
+        <p className="muted" style={{ textAlign: "center" }}>Waiting for the host to start…</p>
+      )}
+    </div>
+  );
+}
+
+function Avatar({ name }: { name: string }) {
+  const hue = [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+  return (
+    <span
+      className="display"
+      style={{ width: 30, height: 30, borderRadius: 999, display: "grid", placeItems: "center", fontWeight: 800, fontSize: 14, background: `hsl(${hue} 55% 45%)` }}
+    >
+      {name[0]?.toUpperCase()}
+    </span>
+  );
+}
+
+function Results({
+  room,
+  players,
+  meId,
+  isHost,
+  onNext,
+  onClose,
+}: {
+  room: PublicRoom;
+  players: PublicPlayer[];
+  meId: string | null;
+  isHost: boolean;
+  onNext: () => void;
+  onClose: () => void;
+}) {
+  const ranked = rankPlayers(players);
+  const winner = ranked[0]?.status === "solved" ? ranked[0] : null;
+  const standings = [...players].sort((a, b) => b.score - a.score || b.wins - a.wins);
+  return (
+    <div className="overlay">
+      <div className="card sheet">
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <h2 className="display" style={{ margin: 0 }}>
+            {winner ? (winner.id === meId ? "You won! 🏆" : `${winner.name} wins!`) : "Nobody got it"}
+          </h2>
+          <button className="btn small ghost" onClick={onClose} aria-label="Close results">
+            ✕
+          </button>
+        </div>
+
+        <div style={{ display: "flex", justifyContent: "center", gap: 5, margin: "18px 0 8px" }}>
+          {[...(room.revealed_answer ?? "?????")].map((ch, i) => (
+            <span key={i} className="tile c reveal" style={{ animationDelay: `${i * 150}ms`, ["--tile" as string]: "50px" }}>
+              {ch}
+            </span>
+          ))}
+        </div>
+        {room.revealed_meaning && (
+          <p className="muted" style={{ textAlign: "center", margin: "0 0 18px", fontSize: 14 }}>
+            <i>{room.revealed_meaning}</i> · synonym: {room.revealed_synonym}
+          </p>
+        )}
+
+        <h3 className="muted" style={{ fontSize: 12, letterSpacing: ".1em", textTransform: "uppercase" }}>This round</h3>
+        <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 6 }}>
+          {ranked.map((p, i) => (
+            <li
+              key={p.id}
+              style={{
+                display: "grid",
+                gridTemplateColumns: "28px 1fr auto auto",
+                alignItems: "center",
+                gap: 10,
+                padding: "8px 10px",
+                borderRadius: 10,
+                background: p.id === meId ? "var(--surface-2)" : "transparent",
+                animation: `toast-in .35s ease ${i * 90}ms both`,
+              }}
+            >
+              <span className="display" style={{ fontWeight: 800 }}>{["🥇", "🥈", "🥉"][i] ?? i + 1}</span>
+              <span style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis" }}>
+                {p.name} {p.hints_used > 0 && <span title="hints used">{"💡".repeat(p.hints_used)}</span>}
+              </span>
+              <span className="muted" style={{ fontSize: 13 }}>
+                {p.status === "solved" ? `${p.rows.length}/${MAX_GUESSES}` : "X/6"}
+              </span>
+              <span className="display" style={{ fontWeight: 700, color: p.status === "solved" ? "var(--correct)" : "var(--muted)" }}>
+                {p.status === "solved" ? formatMs(p.solved_ms) : "—"}
+              </span>
+            </li>
+          ))}
+        </ol>
+
+        {room.round > 1 || standings.some((p) => p.score > 0) ? (
+          <>
+            <h3 className="muted" style={{ fontSize: 12, letterSpacing: ".1em", textTransform: "uppercase", marginTop: 20 }}>Scoreboard</h3>
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              {standings.map((p) => (
+                <div key={p.id} style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}>
+                  <span>{p.name}</span>
+                  <span className="muted">
+                    {p.score} pts · {p.wins} {p.wins === 1 ? "win" : "wins"}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </>
+        ) : null}
+
+        <div style={{ marginTop: 22, display: "flex", justifyContent: "center" }}>
+          {isHost ? (
+            <button className="btn" onClick={onNext}>
+              Next round →
+            </button>
+          ) : (
+            <span className="muted">Waiting for the host to start the next round…</span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function JoinInline({ code, onJoined }: { code: string; onJoined: (s: Session) => void }) {
+  const [name, setName] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- read saved name after hydration
+  useEffect(() => setName(lastName()), []);
+  async function join() {
+    setBusy(true);
+    setErr("");
+    try {
+      const r = await api<{ playerId: string; token: string }>(`/${code}/join`, { name });
+      const s = { playerId: r.playerId, token: r.token, name: name.trim() };
+      saveSession(code, s);
+      onJoined(s);
+    } catch (e) {
+      setErr((e as Error).message);
+      setBusy(false);
+    }
+  }
+  return (
+    <Centered>
+      <h2 className="display" style={{ margin: 0 }}>
+        Join room <span style={{ color: "var(--present)", letterSpacing: ".1em" }}>{code}</span>
+      </h2>
+      <div className="card" style={{ padding: 18, width: "min(360px, 92vw)", display: "flex", flexDirection: "column", gap: 12 }}>
+        <input
+          className="field"
+          placeholder="Your name"
+          maxLength={16}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && name.trim() && join()}
+          autoFocus
+        />
+        <button className="btn" onClick={join} disabled={!name.trim() || busy}>
+          {busy ? "Joining…" : "Join"}
+        </button>
+        {err && <div style={{ color: "var(--danger)", fontSize: 14 }}>{err}</div>}
+      </div>
+    </Centered>
+  );
+}
