@@ -28,7 +28,7 @@ export async function startRound(code: string, currentRound: number, status: str
     db().from("room_secrets").upsert({ code, round, answer: answer.word, used: [...used, answer.word].slice(-2000) }),
     db()
       .from("players")
-      .update({ rows: [], status: "playing", solved_ms: null, finished_at: null, hints_used: 0, hints_locked: false })
+      .update({ rows: [], status: "playing", solved_ms: null, finished_at: null, hints_used: 0, hints_locked: false, ready: false })
       .eq("room_code", code),
   ]);
 

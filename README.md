@@ -3,8 +3,9 @@
 Race your friends to the same hidden five-letter word. Six guesses, up to six players, fastest solve wins.
 
 - Share a 6-character room code; the host starts each round with a synced 3-2-1 countdown.
-- Two hints per round — **hint 1 is a synonym, hint 2 is the meaning**. Once you've found 2 green letters, any unused hints are gone.
+- Two hints per round, locked until you're stuck: **hint 1 (a synonym) unlocks on your 5th try, hint 2 (the meaning) on your 6th**. Once you've found 2 green letters, any unused hints are gone.
 - Results show everyone's time, guesses and hints used, plus a running scoreboard across rounds.
+- Between rounds every player taps **Ready**; the host sees who is ready, offline or has left, and can start the next word once everyone is ready (or remove someone who went offline).
 
 ## How words are chosen
 

@@ -43,6 +43,9 @@ export default function RoomClient() {
   const [confetti, setConfetti] = useState(0);
   const [hideResults, setHideResults] = useState(false);
   const loadedRound = useRef<number | null>(null);
+  const [online, setOnline] = useState<Set<string>>(new Set()); // player ids with the room open right now
+  const [departed, setDeparted] = useState<{ id: string; name: string }[]>([]); // left since this round ended
+  const prevPlayers = useRef<PublicPlayer[] | null>(null);
 
   const toast = useCallback((text: string) => {
     const id = Date.now() + Math.random();
@@ -74,7 +77,15 @@ export default function RoomClient() {
       return;
     }
     setRoom(r as PublicRoom);
-    setPlayers((ps ?? []) as PublicPlayer[]);
+    const next = (ps ?? []) as PublicPlayer[];
+    // Anyone who vanished from the room since the last fetch has left (or was removed).
+    const prev = prevPlayers.current;
+    if (prev) {
+      const gone = prev.filter((p) => !next.some((n) => n.id === p.id));
+      if (gone.length) setDeparted((d) => [...d.filter((x) => !gone.some((g) => g.id === x.id)), ...gone.map((g) => ({ id: g.id, name: g.name }))]);
+    }
+    prevPlayers.current = next;
+    setPlayers(next);
     // Our saved player no longer exists (left, or room was reset): ask to join again.
     if (asked && sessionRef.current?.playerId === asked && !(ps ?? []).some((p) => p.id === asked)) {
       clearSession(code);
@@ -99,6 +110,20 @@ export default function RoomClient() {
     };
   }, [code, refresh]);
 
+  // ---------- presence: who has the room open right now ----------
+  const myId = session?.playerId;
+  useEffect(() => {
+    if (!myId) return;
+    const ch = supa().channel(`presence-${code}`, { config: { presence: { key: myId } } });
+    ch.on("presence", { event: "sync" }, () => setOnline(new Set(Object.keys(ch.presenceState()))))
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") void ch.track({ at: Date.now() });
+      });
+    return () => {
+      supa().removeChannel(ch);
+    };
+  }, [code, myId]);
+
   const me = players.find((p) => p.id === session?.playerId) ?? null;
 
   // ---------- new round / restore after refresh ----------
@@ -112,6 +137,7 @@ export default function RoomClient() {
     setWinRow(null);
     setHints([]);
     setHideResults(false);
+    setDeparted([]);
     if (room.round === 0) return;
     api<{ guesses: { word: string; pattern: string }[]; hints: Hint[]; round: number }>(`/${code}/me`, session)
       .then((r) => {
@@ -204,6 +230,26 @@ export default function RoomClient() {
     }
   }
 
+  async function setMyReady(ready: boolean) {
+    if (!session) return;
+    try {
+      await api(`/${code}/ready`, { ...session, ready });
+      refresh();
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  }
+
+  async function kick(targetId: string) {
+    if (!session) return;
+    try {
+      await api(`/${code}/kick`, { ...session, targetId });
+      refresh();
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  }
+
   async function leave() {
     if (session) await api(`/${code}/leave`, session).catch(() => {});
     clearSession(code);
@@ -260,6 +306,7 @@ export default function RoomClient() {
                   hints={hints}
                   // Don't reveal the lock (and so the greens) before this row's tiles have flipped.
                   locked={!!me?.hints_locked && revealed === guesses.length}
+                  guessesMade={revealed}
                   busy={hintBusy}
                   canUse={canType}
                   onUse={requestHint}
@@ -287,7 +334,18 @@ export default function RoomClient() {
       {showCountdown && <Countdown startAt={startAt} onDone={() => setCountdownSeen(room.round)} />}
 
       {finished && !hideResults && (
-        <Results room={room} players={players} meId={me?.id ?? null} isHost={isHost} onNext={() => hostAction("start")} onClose={() => setHideResults(true)} />
+        <Results
+          room={room}
+          players={players}
+          meId={me?.id ?? null}
+          isHost={isHost}
+          online={online}
+          departed={departed}
+          onNext={() => hostAction("start")}
+          onReady={setMyReady}
+          onKick={kick}
+          onClose={() => setHideResults(true)}
+        />
       )}
       {finished && hideResults && (
         <button className="btn small" style={{ position: "fixed", bottom: 20, right: 20 }} onClick={() => setHideResults(false)}>
@@ -422,16 +480,27 @@ function Results({
   players,
   meId,
   isHost,
+  online,
+  departed,
   onNext,
+  onReady,
+  onKick,
   onClose,
 }: {
   room: PublicRoom;
   players: PublicPlayer[];
   meId: string | null;
   isHost: boolean;
+  online: Set<string>;
+  departed: { id: string; name: string }[];
   onNext: () => void;
+  onReady: (ready: boolean) => void;
+  onKick: (id: string) => void;
   onClose: () => void;
 }) {
+  const others = players.filter((p) => p.id !== room.host_player_id);
+  const waitingOn = others.filter((p) => !p.ready);
+  const me = players.find((p) => p.id === meId);
   const ranked = rankPlayers(players);
   const winner = ranked[0]?.status === "solved" ? ranked[0] : null;
   const standings = [...players].sort((a, b) => b.score - a.score || b.wins - a.wins);
@@ -506,13 +575,67 @@ function Results({
           </>
         ) : null}
 
-        <div style={{ marginTop: 22, display: "flex", justifyContent: "center" }}>
+        <h3 className="muted" style={{ fontSize: 12, letterSpacing: ".1em", textTransform: "uppercase", marginTop: 20 }}>Next round</h3>
+        <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 6 }}>
+          {players.map((p) => {
+            const host = p.id === room.host_player_id;
+            const isOnline = online.has(p.id) || p.id === meId;
+            return (
+              <li key={p.id} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14 }}>
+                <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {p.name}
+                  {p.id === meId && <span className="muted"> (you)</span>}
+                </span>
+                {host ? (
+                  <span className="chip">Host</span>
+                ) : p.ready ? (
+                  <span className="chip ok">✓ Ready</span>
+                ) : !isOnline ? (
+                  <span className="chip warn">Offline</span>
+                ) : (
+                  <span className="chip">Not ready</span>
+                )}
+                {isHost && !host && !isOnline && !p.ready && (
+                  <button className="btn small ghost" style={{ height: 28, padding: "0 10px", fontSize: 12 }} onClick={() => onKick(p.id)}>
+                    Remove
+                  </button>
+                )}
+              </li>
+            );
+          })}
+          {departed.map((d) => (
+            <li key={d.id} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14 }}>
+              <span className="muted" style={{ flex: 1, textDecoration: "line-through" }}>{d.name}</span>
+              <span className="chip warn">Left the room</span>
+            </li>
+          ))}
+        </ul>
+
+        <div style={{ marginTop: 20, display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
           {isHost ? (
-            <button className="btn" onClick={onNext}>
-              Next round →
-            </button>
+            <>
+              <button className="btn" onClick={onNext} disabled={waitingOn.length > 0}>
+                {waitingOn.length === 0
+                  ? "Next round →"
+                  : waitingOn.length === 1
+                    ? `Waiting for ${waitingOn[0].name}…`
+                    : `Waiting for ${waitingOn.length} players…`}
+              </button>
+              {waitingOn.length > 0 && (
+                <span className="muted" style={{ fontSize: 12 }}>Starts once everyone taps Ready</span>
+              )}
+            </>
+          ) : me?.ready ? (
+            <>
+              <button className="btn ghost" onClick={() => onReady(false)}>
+                ✓ Ready — tap to undo
+              </button>
+              <span className="muted" style={{ fontSize: 12 }}>Waiting for the host to start the next round…</span>
+            </>
           ) : (
-            <span className="muted">Waiting for the host to start the next round…</span>
+            <button className="btn" onClick={() => onReady(true)}>
+              I&apos;m ready for the next word
+            </button>
           )}
         </div>
       </div>

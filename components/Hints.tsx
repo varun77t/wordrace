@@ -1,5 +1,5 @@
 "use client";
-import { MAX_HINTS } from "@/lib/game";
+import { HINT_UNLOCK_AFTER, MAX_HINTS, hintUnlocked } from "@/lib/game";
 
 export interface Hint {
   kind: "synonym" | "meaning";
@@ -11,12 +11,15 @@ const LABELS = ["Hint 1 · Synonym", "Hint 2 · Meaning"];
 export function Hints({
   hints,
   locked,
+  guessesMade,
   busy,
   canUse,
   onUse,
 }: {
   hints: Hint[];
+  /** gone for good: the player found 2 greens */
   locked: boolean;
+  guessesMade: number;
   busy: boolean;
   canUse: boolean;
   onUse: () => void;
@@ -34,7 +37,14 @@ export function Hints({
               </div>
             );
           const isNext = i === hints.length;
-          const ready = isNext && !locked && canUse && !busy;
+          const unlocked = hintUnlocked(i, guessesMade);
+          const ready = isNext && unlocked && !locked && canUse && !busy;
+          let text: string;
+          if (locked) text = "🔒 Gone";
+          else if (!unlocked) text = `🔒 Unlocks on try ${HINT_UNLOCK_AFTER[i] + 1}`;
+          else if (busy && isNext) text = "Revealing…";
+          else if (isNext) text = "Tap to reveal";
+          else text = "Use hint 1 first";
           return (
             <button
               key={i}
@@ -44,7 +54,7 @@ export function Hints({
               title={locked ? "Gone — you found 2 greens" : undefined}
             >
               <span className="label">{LABELS[i]}</span>
-              {locked ? "🔒 Gone" : busy && isNext ? "Revealing…" : isNext ? "Tap to reveal" : "Unlocks after hint 1"}
+              {text}
             </button>
           );
         })}

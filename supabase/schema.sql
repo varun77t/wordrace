@@ -28,6 +28,7 @@ create table if not exists public.players (
   finished_at   timestamptz,
   hints_used    int not null default 0,
   hints_locked  boolean not null default false,
+  ready         boolean not null default false,  -- tapped "Ready" for the next round
   score         int not null default 0,
   wins          int not null default 0,
   joined_at     timestamptz not null default now(),

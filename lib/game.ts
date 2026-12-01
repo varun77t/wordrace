@@ -5,6 +5,9 @@ export const MAX_GUESSES = 6;
 export const MAX_PLAYERS = 6;
 export const MAX_HINTS = 2;
 export const GREENS_TO_LOCK_HINTS = 2;
+/** Hint i unlocks once the player has made this many guesses: hint 1 on the 5th try, hint 2 on the 6th. */
+export const HINT_UNLOCK_AFTER = [4, 5] as const;
+export const hintUnlocked = (i: number, guessesMade: number) => guessesMade >= (HINT_UNLOCK_AFTER[i] ?? Infinity);
 export const COUNTDOWN_MS = 3500;
 
 /** c = correct spot, p = present elsewhere, a = absent */
@@ -60,6 +63,7 @@ export interface PublicPlayer {
   finished_at: string | null;
   hints_used: number;
   hints_locked: boolean;
+  ready: boolean;
   score: number;
   wins: number;
   joined_at: string;
