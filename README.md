@@ -20,10 +20,16 @@ The answer only ever lives on the server; browsers see color patterns, never let
 
 Next.js (App Router) + Supabase (Postgres + Realtime). Schema: `supabase/schema.sql`.
 
+## Staying awake
+
+Free Supabase projects pause after about a week without use. A daily Vercel schedule (`db-keepalive` in `vercel.json`) calls `/api/keepalive`, which does one tiny database read so the project never sleeps. The route only answers requests carrying `CRON_SECRET`, which Vercel sends automatically.
+
+If the database is asleep anyway, the server answers `503 { waking: true }` and the app retries for up to about a minute behind a "Waking up the game server…" banner instead of showing an error.
+
 ## Run locally
 
 ```bash
-cp .env.example .env.local   # fill in your Supabase URL, publishable key and secret key
+cp .env.example .env.local   # fill in your Supabase URL, publishable key, secret key and a random CRON_SECRET
 npm install
 npm run dev
 ```

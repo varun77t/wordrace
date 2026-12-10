@@ -1,4 +1,4 @@
-import { body, cleanName, db, handle, hashToken, json, newRoomCode, newToken } from "@/lib/server/db";
+import { body, cleanName, db, DbUnavailable, handle, hashToken, isDbDown, json, newRoomCode, newToken } from "@/lib/server/db";
 
 // POST /api/rooms  { name } -> { code, playerId, token }
 export const POST = handle(async (req: Request) => {
@@ -10,7 +10,8 @@ export const POST = handle(async (req: Request) => {
     code = newRoomCode();
     const { error } = await db().from("rooms").insert({ code });
     if (!error) break;
-    if (attempt === 4) throw error;
+    if (isDbDown(error)) throw new DbUnavailable();
+    if (attempt === 4) throw error; // otherwise a code collision: try another
   }
 
   const token = newToken();

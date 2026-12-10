@@ -1,4 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "regions": ["sfo1"]
+  "regions": ["sfo1"],
+  "schedules": {
+    "db-keepalive": {
+      "schedule": "0 6 * * *",
+      "path": "/api/keepalive",
+      "requestMethod": "GET"
+    }
+  }
 }

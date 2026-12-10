@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { api, clearSession, lastName, loadSession, saveSession, serverNow, supa, type Session } from "@/lib/client";
+import { api, clearSession, lastName, loadSession, saveSession, serverNow, setWaking, supa, type Session } from "@/lib/client";
 import {
   MAX_GUESSES,
   WORD_LENGTH,
@@ -68,10 +68,17 @@ export default function RoomClient() {
 
   const refresh = useCallback(async () => {
     const asked = sessionRef.current?.playerId; // only trust a fetch that started after we had a session
-    const [{ data: r }, { data: ps }] = await Promise.all([
+    const [{ data: r, error: roomErr }, { data: ps, error: playersErr }] = await Promise.all([
       supa().from("rooms").select("*").eq("code", code).maybeSingle(),
       supa().from("players").select("*").eq("room_code", code).order("joined_at"),
     ]);
+    // A failed read means the database is asleep or unreachable, not that the room is gone.
+    // Show the waking banner and let the 5s poll / realtime retry.
+    if (roomErr || playersErr) {
+      setWaking(true);
+      return;
+    }
+    setWaking(false);
     if (!r) {
       setMissing(true);
       return;

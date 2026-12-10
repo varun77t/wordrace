@@ -21,6 +21,31 @@ export class HttpError extends Error {
   }
 }
 
+/** The database is asleep (free Supabase projects pause after ~a week idle) or unreachable. */
+export class DbUnavailable extends Error {
+  constructor() {
+    super("The game server is waking up — trying again…");
+  }
+}
+
+// Signatures of an unreachable/hibernating database, as opposed to a normal query error.
+const DB_DOWN_RE =
+  /<!DOCTYPE|<html|fetch failed|ECONNRE|ETIMEDOUT|EAI_AGAIN|socket hang up|network error|timed? ?out|hibernat|Bad Gateway|Service Unavailable|Gateway Time/i;
+
+export function isDbDown(e: unknown): boolean {
+  if (e instanceof DbUnavailable) return true;
+  if (!e || typeof e !== "object") return false;
+  const err = e as { message?: unknown; details?: unknown; cause?: unknown };
+  return DB_DOWN_RE.test(`${err.message ?? ""} ${err.details ?? ""} ${err.cause ?? ""}`);
+}
+
+/** Throws if a Supabase result carries an error, flagging outages as DbUnavailable. */
+export function check(error: unknown) {
+  if (!error) return;
+  if (isDbDown(error)) throw new DbUnavailable();
+  throw error;
+}
+
 export function json(data: unknown, status = 200) {
   return Response.json({ ...(data as object), serverNow: Date.now() }, { status });
 }
@@ -32,6 +57,10 @@ export function handle<A extends unknown[]>(fn: (...args: A) => Promise<Response
       return await fn(...args);
     } catch (e) {
       if (e instanceof HttpError) return json({ error: e.message }, e.status);
+      if (isDbDown(e)) {
+        console.warn("database unavailable (waking up?)");
+        return json({ error: new DbUnavailable().message, waking: true }, 503);
+      }
       console.error(e);
       return json({ error: "Something went wrong" }, 500);
     }
@@ -99,6 +128,10 @@ export async function loadContext(
     db().from("rooms").select("*").eq("code", code).maybeSingle(),
     opts.secret ? db().from("room_secrets").select("answer,round").eq("code", code).maybeSingle() : null,
   ]);
+  check(tok.error);
+  check(player.error);
+  check(room.error);
+  check(secret?.error);
   if (!room.data) throw new HttpError(404, "Room not found");
   if (!tok.data || tok.data.token_hash !== hashToken(token) || !player.data) throw new HttpError(401, "Not in this room");
   return {
@@ -110,7 +143,8 @@ export async function loadContext(
 }
 
 export async function getRoom(code: string) {
-  const { data: room } = await db().from("rooms").select("*").eq("code", code).maybeSingle();
+  const { data: room, error } = await db().from("rooms").select("*").eq("code", code).maybeSingle();
+  check(error);
   if (!room) throw new HttpError(404, "Room not found");
   return room as RoomRow;
 }
