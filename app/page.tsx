@@ -135,7 +135,7 @@ export default function Home() {
           <b style={{ color: "var(--correct)" }}>Green</b> = right letter, right spot ·{" "}
           <b style={{ color: "var(--present)" }}>Amber</b> = in the word, wrong spot.
           <br />
-          Stuck? A synonym hint unlocks on your 5th try, and the meaning on your 6th.
+          Points: 100 for a first-guess solve, then 85, 70, 55, 40, 25. Stuck? Hints unlock on tries 5 and 6 — but each one halves your points.
         </section>
       </div>
     </main>

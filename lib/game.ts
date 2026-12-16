@@ -79,23 +79,30 @@ function bestRow(rows: Pattern[]): [number, number] {
   return best;
 }
 
-/** Race ranking: solvers by time (then fewer guesses), then the rest by their best row. */
-export function rankPlayers<T extends Pick<PublicPlayer, "status" | "solved_ms" | "rows" | "joined_at">>(
+/** Points for solving on guess 1..6. Fewer guesses = more points. */
+export const GUESS_POINTS = [100, 85, 70, 55, 40, 25] as const;
+
+/** This round's points: solvers earn GUESS_POINTS for their guess count, and each hint used
+ *  halves it (so hints are a last resort, not a shortcut). Not solving earns 0. */
+export function roundPoints(p: Pick<PublicPlayer, "status" | "rows" | "hints_used">): number {
+  if (p.status !== "solved") return 0;
+  const base = GUESS_POINTS[Math.min(p.rows.length, MAX_GUESSES) - 1] ?? 0;
+  return Math.floor(base / 2 ** (p.hints_used ?? 0));
+}
+
+/** Round ranking: most points first (fewest guesses, fewest hints), faster solve breaks ties;
+ *  players who didn't solve follow, ranked by their best row. */
+export function rankPlayers<T extends Pick<PublicPlayer, "status" | "solved_ms" | "rows" | "hints_used" | "joined_at">>(
   players: T[]
 ): T[] {
   const active = players.filter((p) => p.status !== "waiting");
   return [...active].sort((a, b) => {
     const as = a.status === "solved", bs = b.status === "solved";
     if (as !== bs) return as ? -1 : 1;
-    if (as && bs) return (a.solved_ms ?? 0) - (b.solved_ms ?? 0) || a.rows.length - b.rows.length;
+    if (as && bs) return roundPoints(b) - roundPoints(a) || (a.solved_ms ?? 0) - (b.solved_ms ?? 0);
     const [ag, ay] = bestRow(a.rows), [bg, by] = bestRow(b.rows);
     return bg - ag || by - ay || a.rows.length - b.rows.length || a.joined_at.localeCompare(b.joined_at);
   });
-}
-
-/** Points for a finishing place (0-based) among n racers. Only solvers score. */
-export function pointsFor(place: number, n: number, solved: boolean): number {
-  return solved ? n - place + 1 : 0;
 }
 
 export function formatMs(ms: number | null | undefined): string {

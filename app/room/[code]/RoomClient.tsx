@@ -8,6 +8,7 @@ import {
   WORD_LENGTH,
   formatMs,
   rankPlayers,
+  roundPoints,
   type PublicPlayer,
   type PublicRoom,
 } from "@/lib/game";
@@ -37,6 +38,7 @@ export default function RoomClient() {
   const [shake, setShake] = useState(false);
   const [winRow, setWinRow] = useState<number | null>(null);
   const [hints, setHints] = useState<Hint[]>([]);
+  const [reveal, setReveal] = useState<Reveal | null>(null); // the word, once I'm out of guesses
   const [hintBusy, setHintBusy] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [countdownSeen, setCountdownSeen] = useState(0); // round number whose countdown finished
@@ -143,15 +145,17 @@ export default function RoomClient() {
     setCurrent("");
     setWinRow(null);
     setHints([]);
+    setReveal(null);
     setHideResults(false);
     setDeparted([]);
     if (room.round === 0) return;
-    api<{ guesses: { word: string; pattern: string }[]; hints: Hint[]; round: number }>(`/${code}/me`, session)
+    api<{ guesses: { word: string; pattern: string }[]; hints: Hint[]; round: number; reveal?: Reveal }>(`/${code}/me`, session)
       .then((r) => {
         if (r.round !== room.round) return;
         setGuesses(r.guesses);
         setRevealed(r.guesses.length);
         setHints(r.hints);
+        if (r.reveal) setReveal(r.reveal);
         // Already past the countdown? don't replay it.
         if (room.start_at && serverNow() > Date.parse(room.start_at) + 500) setCountdownSeen(room.round);
       })
@@ -180,7 +184,7 @@ export default function RoomClient() {
     if (!VALID_WORDS.has(word)) return bad("Not in word list");
     setBusy(true);
     try {
-      const r = await api<{ pattern: string; status: string; solvedMs: number | null }>(`/${code}/guess`, {
+      const r = await api<{ pattern: string; status: string; solvedMs: number | null; reveal?: Reveal }>(`/${code}/guess`, {
         ...session,
         word,
       });
@@ -195,6 +199,7 @@ export default function RoomClient() {
           setConfetti((c) => c + 1);
           toast(["Genius!", "Brilliant!", "Splendid!", "Great!", "Nice!", "Phew!"][rowIndex] + `  ${formatMs(r.solvedMs)}`);
         } else if (r.status === "failed") {
+          if (r.reveal) setReveal(r.reveal);
           toast("Out of guesses");
         }
       }, revealDuration());
@@ -317,11 +322,13 @@ export default function RoomClient() {
                   onUse={requestHint}
                 />
               )}
-              {playing && myDone && (
-                <p className="muted" style={{ margin: 0 }}>
-                  {me?.status === "solved" ? `Solved in ${formatMs(me.solved_ms)} — waiting for the others…` : "Out of guesses — waiting for the others…"}
+              {playing && me?.status === "solved" && revealed === guesses.length && (
+                <p className="muted" style={{ margin: 0, textAlign: "center" }}>
+                  Solved in {formatMs(me.solved_ms)} ·{" "}
+                  <b style={{ color: "var(--correct)" }}>+{roundPoints(me)} pts</b> — waiting for the others…
                 </p>
               )}
+              {playing && me?.status === "failed" && reveal && revealed === guesses.length && <AnswerReveal reveal={reveal} />}
               {/* Small flexible gap: keyboard sits just under the hints, not pinned to the bottom edge */}
               <div style={{ flex: 1, maxHeight: 24 }} />
               <Keyboard states={keyStates} onKey={onKey} disabled={!canType} />
@@ -541,7 +548,7 @@ function Results({
               key={p.id}
               style={{
                 display: "grid",
-                gridTemplateColumns: "28px 1fr auto auto",
+                gridTemplateColumns: "28px 1fr auto auto 48px",
                 alignItems: "center",
                 gap: 10,
                 padding: "8px 10px",
@@ -559,6 +566,13 @@ function Results({
               </span>
               <span className="display" style={{ fontWeight: 700, color: p.status === "solved" ? "var(--correct)" : "var(--muted)" }}>
                 {p.status === "solved" ? formatMs(p.solved_ms) : "—"}
+              </span>
+              <span
+                className="display"
+                style={{ fontWeight: 800, textAlign: "right", color: roundPoints(p) > 0 ? "var(--text)" : "var(--muted)" }}
+                title={p.hints_used > 0 ? "Each hint halved the points" : undefined}
+              >
+                +{roundPoints(p)}
               </span>
             </li>
           ))}
@@ -688,5 +702,31 @@ function JoinInline({ code, onJoined }: { code: string; onJoined: (s: Session) =
         {err && <div style={{ color: "var(--danger)", fontSize: 14 }}>{err}</div>}
       </div>
     </Centered>
+  );
+}
+
+type Reveal = { word: string; synonym: string | null; meaning: string | null };
+
+/** Shown to a player who ran out of guesses, straight away, while others keep racing. */
+function AnswerReveal({ reveal }: { reveal: Reveal }) {
+  return (
+    <div className="card" style={{ padding: "12px 16px", textAlign: "center", width: "min(360px, 100%)" }} role="status">
+      <div className="muted" style={{ fontSize: 12, letterSpacing: ".1em", textTransform: "uppercase" }}>
+        Out of guesses — the word was
+      </div>
+      <div style={{ display: "flex", justifyContent: "center", gap: 5, margin: "10px 0 8px" }}>
+        {[...reveal.word].map((ch, i) => (
+          <span key={i} className="tile c reveal" style={{ animationDelay: `${i * 140}ms`, ["--tile" as string]: "42px" }}>
+            {ch}
+          </span>
+        ))}
+      </div>
+      {reveal.meaning && (
+        <div className="muted" style={{ fontSize: 13 }}>
+          <i>{reveal.meaning}</i>
+        </div>
+      )}
+      <div className="muted" style={{ fontSize: 12, marginTop: 6 }}>Waiting for the others to finish…</div>
+    </div>
   );
 }

@@ -32,3 +32,9 @@ export function hintsFor(answerWord: string, used: number) {
   ];
   return all.slice(0, used);
 }
+
+/** The word + its hints, for a player who has finished their own round (never sent to anyone still racing). */
+export function revealFor(answerWord: string) {
+  const a = lookupAnswer(answerWord);
+  return { word: answerWord, synonym: a?.synonym ?? null, meaning: a?.meaning ?? null };
+}

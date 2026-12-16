@@ -3,10 +3,12 @@ import { MAX_GUESSES, scoreGuess } from "@/lib/game";
 import { VALID_WORDS } from "@/lib/valid-words";
 import { body, db, handle, HttpError, json, loadContext, normalizeCode } from "@/lib/server/db";
 import { finishRoundIfDone } from "@/lib/server/rounds";
+import { revealFor } from "@/lib/server/answers";
 
 type RouteCtx = { params: Promise<{ code: string }> };
 
-// POST /api/rooms/:code/guess  { playerId, token, word } -> { pattern, status, solvedMs }
+// POST /api/rooms/:code/guess  { playerId, token, word } -> { pattern, status, solvedMs, reveal? }
+// A player who runs out of guesses is told the word straight away (only them; others keep racing).
 // Round-trips: 1 (parallel context load) + 1 (insert guard) + 1 (player update). Round wrap-up runs after the response.
 export const POST = handle(async (req: Request, ctx: RouteCtx) => {
   const arrivedAt = Date.now(); // solve time is measured at arrival, so DB latency never affects the race
@@ -53,5 +55,5 @@ export const POST = handle(async (req: Request, ctx: RouteCtx) => {
 
   if (solved || failed) after(() => finishRoundIfDone(code, room.round));
 
-  return json({ pattern, status, solvedMs });
+  return json({ pattern, status, solvedMs, reveal: failed ? revealFor(answer) : undefined });
 });

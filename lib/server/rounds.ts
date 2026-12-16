@@ -1,7 +1,7 @@
 import "server-only";
 import { db, HttpError } from "./db";
 import { lookupAnswer, pickAnswer } from "./answers";
-import { COUNTDOWN_MS, pointsFor, rankPlayers, type PublicPlayer } from "@/lib/game";
+import { COUNTDOWN_MS, rankPlayers, roundPoints, type PublicPlayer } from "@/lib/game";
 
 /** Host starts a new round: fresh secret word, everyone reset, synced countdown. */
 export async function startRound(code: string, currentRound: number, status: string) {
@@ -85,7 +85,7 @@ export async function finishRoundIfDone(code: string, round: number, force = fal
         .from("players")
         .update({
           status: p.status === "playing" ? "failed" : p.status,
-          score: p.score + pointsFor(place, ranked.length, solved),
+          score: p.score + roundPoints(p),
           wins: p.wins + (place === 0 && solved ? 1 : 0),
         })
         .eq("id", p.id);
