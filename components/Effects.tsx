@@ -28,7 +28,7 @@ export function Countdown({ startAt, onDone }: { startAt: number; onDone: () => 
   );
 }
 
-const COLORS = ["#3fae6a", "#d9a93c", "#7c6cff", "#ff6b6b", "#4cc9f0", "#f2f2f3"];
+const COLORS = ["#19a35b", "#f5b82e", "#f6f4ee", "#ff6b5e", "#0e1446"];
 
 function makePieces() {
   return Array.from({ length: 90 }, (_, i) => ({
@@ -79,8 +79,8 @@ export function RaceClock({ startAt, stopAt }: { startAt: number; stopAt: number
   const s = ms / 1000;
   const txt = s < 60 ? s.toFixed(1) : `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, "0")}`;
   return (
-    <span className="display" style={{ fontVariantNumeric: "tabular-nums", fontWeight: 700, whiteSpace: "nowrap" }}>
-      ⏱ {txt}
+    <span className="display" style={{ fontVariantNumeric: "tabular-nums", fontSize: 20, whiteSpace: "nowrap" }} aria-label={`Time ${txt} seconds`}>
+      {txt}
     </span>
   );
 }

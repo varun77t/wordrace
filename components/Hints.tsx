@@ -6,7 +6,7 @@ export interface Hint {
   text: string;
 }
 
-const LABELS = ["Hint 1 · Synonym", "Hint 2 · Meaning"];
+const LABELS = ["Hint 1: synonym", "Hint 2: meaning"];
 
 export function Hints({
   hints,
@@ -39,7 +39,7 @@ export function Hints({
           let text: string;
           if (!unlocked) text = `🔒 Unlocks on try ${HINT_UNLOCK_AFTER[i] + 1}`;
           else if (busy && isNext) text = "Revealing…";
-          else if (isNext) text = "Tap to reveal · halves your points";
+          else if (isNext) text = "Tap to reveal (halves your points)";
           else text = "Use hint 1 first";
           return (
             <button
@@ -54,7 +54,7 @@ export function Hints({
           );
         })}
       </div>
-      <div className="muted" style={{ fontSize: 11 }}>Each hint you use halves this round&apos;s points.</div>
+      
     </div>
   );
 }

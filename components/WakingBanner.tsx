@@ -9,7 +9,7 @@ export function WakingBanner() {
   return (
     <div className="waking" role="status" aria-live="polite">
       <span className="waking-dot" aria-hidden />
-      Waking up the game server — this can take up to a minute after a quiet spell. Retrying automatically…
+      Waking up the game server. After a quiet spell this takes up to a minute; it retries on its own.
     </div>
   );
 }

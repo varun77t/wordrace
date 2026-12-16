@@ -324,8 +324,7 @@ export default function RoomClient() {
               )}
               {playing && me?.status === "solved" && revealed === guesses.length && (
                 <p className="muted" style={{ margin: 0, textAlign: "center" }}>
-                  Solved in {formatMs(me.solved_ms)} ·{" "}
-                  <b style={{ color: "var(--correct)" }}>+{roundPoints(me)} pts</b> — waiting for the others…
+                  Solved in {formatMs(me.solved_ms)} for <b style={{ color: "var(--chalk)" }}>{roundPoints(me)} points</b>. Waiting for the others.
                 </p>
               )}
               {playing && me?.status === "failed" && reveal && revealed === guesses.length && <AnswerReveal reveal={reveal} />}
@@ -390,13 +389,15 @@ function Centered({ children }: { children: React.ReactNode }) {
 
 function TopBar({ code, round, onLeave, right }: { code: string; round: number; onLeave: () => void; right: React.ReactNode }) {
   return (
-    <header style={{ width: "100%", borderBottom: "1px solid var(--border)", padding: "10px 12px", display: "flex", alignItems: "center", gap: 10 }}>
-      <Link href="/" className="display" style={{ fontWeight: 800, letterSpacing: ".06em", color: "var(--text)", textDecoration: "none" }}>
-        WORD<span style={{ color: "var(--correct)" }}>RACE</span>
+    <header style={{ width: "100%", padding: "12px 14px", display: "flex", alignItems: "center", gap: 12 }}>
+      <Link href="/" className="display" style={{ fontSize: 22, textDecoration: "none" }}>
+        Wordrace
       </Link>
-      <span className="muted" style={{ fontSize: 13, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-        Room <b style={{ color: "var(--text)", letterSpacing: ".12em" }}>{code}</b>
-        {round > 0 && <> · R{round}</>}
+      <span style={{ display: "flex", alignItems: "baseline", gap: 8, whiteSpace: "nowrap", overflow: "hidden" }}>
+        <b className="display" style={{ fontSize: 15, background: "var(--chalk)", color: "var(--ink)", padding: "2px 7px", borderRadius: 7 }} aria-label={`Room ${code}`}>
+          {code}
+        </b>
+        {round > 0 && <span className="muted hide-narrow" style={{ fontSize: 14 }}>Round {round}</span>}
       </span>
       <div style={{ flex: 1 }} />
       {right}
@@ -435,53 +436,51 @@ function Lobby({
     } catch {}
   };
   return (
-    <div style={{ width: "min(440px, 94vw)", display: "flex", flexDirection: "column", gap: 16, marginTop: 28 }}>
-      <div className="card" style={{ padding: 22, textAlign: "center" }}>
-        <div className="muted" style={{ fontSize: 13 }}>Share this code with friends</div>
-        <div style={{ display: "flex", justifyContent: "center", gap: 6, margin: "12px 0 16px" }}>
+    <div style={{ width: "min(400px, 92vw)", display: "flex", flexDirection: "column", gap: 32, marginTop: 24 }}>
+      <section style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <span style={{ fontWeight: 700 }}>Room code</span>
+        <div style={{ display: "flex", gap: 6 }} aria-label={code}>
           {[...code].map((ch, i) => (
-            <span key={i} className="tile p reveal" style={{ animationDelay: `${i * 80}ms`, ["--tile" as string]: "46px" }}>
+            <span key={i} className="tile filled" style={{ ["--tile" as string]: "min(52px, 13vw)", rotate: i % 2 ? "1.5deg" : "-1.5deg" }}>
               {ch}
             </span>
           ))}
         </div>
-        <button className="btn small ghost" onClick={share}>
-          {copied ? "Link copied ✓" : "Copy invite link"}
+        <button className="btn small ghost" onClick={share} style={{ alignSelf: "flex-start" }}>
+          {copied ? "Link copied" : "Copy invite link"}
         </button>
-      </div>
+      </section>
 
-      <div className="card" style={{ padding: 18 }}>
-        <div className="muted" style={{ fontSize: 13, marginBottom: 10 }}>Players ({players.length}/6)</div>
+      <section>
+        <div style={{ fontWeight: 700, marginBottom: 12 }}>
+          Players <span className="muted" style={{ fontWeight: 400 }}>{players.length} of 6</span>
+        </div>
         <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 8 }}>
           {players.map((p, i) => (
             <li key={p.id} style={{ display: "flex", alignItems: "center", gap: 10, animation: `toast-in .3s ease ${i * 60}ms both` }}>
               <Avatar name={p.name} />
               <span style={{ fontWeight: 600 }}>{p.name}</span>
-              {p.id === hostId && <span className="muted" style={{ fontSize: 12 }}>host</span>}
-              {p.id === meId && <span className="muted" style={{ fontSize: 12 }}>(you)</span>}
+              {p.id === hostId && <span className="chip">Host</span>}
+              {p.id === meId && <span className="muted" style={{ fontSize: 14 }}>you</span>}
             </li>
           ))}
         </ul>
-      </div>
+      </section>
 
       {isHost ? (
         <button className="btn" onClick={onStart}>
-          {players.length > 1 ? "Start the race" : "Start (solo practice)"}
+          {players.length > 1 ? "Start the race" : "Start a practice round"}
         </button>
       ) : (
-        <p className="muted" style={{ textAlign: "center" }}>Waiting for the host to start…</p>
+        <p className="muted" style={{ margin: 0 }}>The host starts the race once everyone is in.</p>
       )}
     </div>
   );
 }
 
 function Avatar({ name }: { name: string }) {
-  const hue = [...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
   return (
-    <span
-      className="display"
-      style={{ width: 30, height: 30, borderRadius: 999, display: "grid", placeItems: "center", fontWeight: 800, fontSize: 14, background: `hsl(${hue} 55% 45%)` }}
-    >
+    <span className="tile filled" style={{ ["--tile" as string]: "32px", ["--lift" as string]: "3px", fontSize: 18 }} aria-hidden>
       {name[0]?.toUpperCase()}
     </span>
   );
@@ -537,11 +536,13 @@ function Results({
         </div>
         {room.revealed_meaning && (
           <p className="muted" style={{ textAlign: "center", margin: "0 0 18px", fontSize: 14 }}>
-            <i>{room.revealed_meaning}</i> · synonym: {room.revealed_synonym}
+            {room.revealed_meaning}
+            <br />
+            Synonym: {room.revealed_synonym}
           </p>
         )}
 
-        <h3 className="muted" style={{ fontSize: 12, letterSpacing: ".1em", textTransform: "uppercase" }}>This round</h3>
+        <h3 style={{ fontSize: 16, margin: "0 0 8px" }}>This round</h3>
         <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 6 }}>
           {ranked.map((p, i) => (
             <li
@@ -557,7 +558,9 @@ function Results({
                 animation: `toast-in .35s ease ${i * 90}ms both`,
               }}
             >
-              <span className="display" style={{ fontWeight: 800 }}>{["🥇", "🥈", "🥉"][i] ?? i + 1}</span>
+              <span className={`tile ${i === 0 && p.status === "solved" ? "p" : "filled"}`} style={{ ["--tile" as string]: "26px", ["--lift" as string]: "2px", fontSize: 16 }}>
+                {i + 1}
+              </span>
               <span style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis" }}>
                 {p.name} {p.hints_used > 0 && <span title="hints used">{"💡".repeat(p.hints_used)}</span>}
               </span>
@@ -580,13 +583,13 @@ function Results({
 
         {room.round > 1 || standings.some((p) => p.score > 0) ? (
           <>
-            <h3 className="muted" style={{ fontSize: 12, letterSpacing: ".1em", textTransform: "uppercase", marginTop: 20 }}>Scoreboard</h3>
+            <h3 style={{ fontSize: 16, margin: "24px 0 8px" }}>Scoreboard</h3>
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               {standings.map((p) => (
                 <div key={p.id} style={{ display: "flex", justifyContent: "space-between", fontSize: 14 }}>
                   <span>{p.name}</span>
                   <span className="muted">
-                    {p.score} pts · {p.wins} {p.wins === 1 ? "win" : "wins"}
+                    {p.score} pts, {p.wins} {p.wins === 1 ? "win" : "wins"}
                   </span>
                 </div>
               ))}
@@ -594,7 +597,7 @@ function Results({
           </>
         ) : null}
 
-        <h3 className="muted" style={{ fontSize: 12, letterSpacing: ".1em", textTransform: "uppercase", marginTop: 20 }}>Next round</h3>
+        <h3 style={{ fontSize: 16, margin: "24px 0 8px" }}>Next round</h3>
         <ul style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: 6 }}>
           {players.map((p) => {
             const host = p.id === room.host_player_id;
@@ -635,7 +638,7 @@ function Results({
             <>
               <button className="btn" onClick={onNext} disabled={waitingOn.length > 0}>
                 {waitingOn.length === 0
-                  ? "Next round →"
+                  ? "Next round"
                   : waitingOn.length === 1
                     ? `Waiting for ${waitingOn[0].name}…`
                     : `Waiting for ${waitingOn.length} players…`}
@@ -647,7 +650,7 @@ function Results({
           ) : me?.ready ? (
             <>
               <button className="btn ghost" onClick={() => onReady(false)}>
-                ✓ Ready — tap to undo
+                Ready. Tap to undo
               </button>
               <span className="muted" style={{ fontSize: 12 }}>Waiting for the host to start the next round…</span>
             </>
@@ -684,7 +687,7 @@ function JoinInline({ code, onJoined }: { code: string; onJoined: (s: Session) =
   return (
     <Centered>
       <h2 className="display" style={{ margin: 0 }}>
-        Join room <span style={{ color: "var(--present)", letterSpacing: ".1em" }}>{code}</span>
+        Join room {code}
       </h2>
       <div className="card" style={{ padding: 18, width: "min(360px, 92vw)", display: "flex", flexDirection: "column", gap: 12 }}>
         <input
@@ -711,8 +714,8 @@ type Reveal = { word: string; synonym: string | null; meaning: string | null };
 function AnswerReveal({ reveal }: { reveal: Reveal }) {
   return (
     <div className="card" style={{ padding: "12px 16px", textAlign: "center", width: "min(360px, 100%)" }} role="status">
-      <div className="muted" style={{ fontSize: 12, letterSpacing: ".1em", textTransform: "uppercase" }}>
-        Out of guesses — the word was
+      <div className="muted" style={{ fontSize: 15 }}>
+        Out of guesses. The word was
       </div>
       <div style={{ display: "flex", justifyContent: "center", gap: 5, margin: "10px 0 8px" }}>
         {[...reveal.word].map((ch, i) => (

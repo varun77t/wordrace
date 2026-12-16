@@ -63,41 +63,34 @@ export default function Home() {
   }
 
   return (
-    <main style={{ minHeight: "100dvh", display: "grid", placeItems: "center", padding: 20 }}>
-      <div style={{ width: "min(420px, 100%)", display: "flex", flexDirection: "column", gap: 22 }}>
-        <header style={{ textAlign: "center" }}>
-          <Logo />
-          <p className="muted" style={{ margin: "10px 0 0" }}>
-            One hidden five-letter word. Six guesses. Up to six friends.
-            <br />
-            Fastest solve wins.
-          </p>
-        </header>
+    <main style={{ minHeight: "100dvh", display: "flex", justifyContent: "center", padding: "clamp(28px, 9vh, 96px) 22px 40px" }}>
+      <div style={{ width: "min(400px, 100%)", display: "flex", flexDirection: "column", gap: 40 }}>
+        <Logo />
 
-        <section className="card" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 14 }}>
-          <label className="muted" style={{ fontSize: 13, fontWeight: 600 }} htmlFor="name">
+        <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <label htmlFor="name" style={{ fontWeight: 700 }}>
             Your name
           </label>
           <input
             id="name"
             className="field"
             maxLength={16}
-            placeholder="e.g. Varun"
+            placeholder="What friends call you"
             value={name}
             onChange={(e) => setName(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && name.trim() && !busy && create()}
             autoComplete="nickname"
           />
-          <button className="btn" onClick={create} disabled={!name.trim() || !!busy}>
-            {busy === "create" ? "Creating…" : "Create a room"}
+          <button className="btn" onClick={create} disabled={!name.trim() || !!busy} style={{ marginTop: 6 }}>
+            {busy === "create" ? "Creating room…" : "Create a room"}
           </button>
+        </section>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 10, margin: "4px 0" }}>
-            <hr style={{ flex: 1, borderColor: "var(--border)", borderStyle: "solid", borderWidth: "1px 0 0" }} />
-            <span className="muted" style={{ fontSize: 12 }}>or join with a code</span>
-            <hr style={{ flex: 1, borderColor: "var(--border)", borderStyle: "solid", borderWidth: "1px 0 0" }} />
-          </div>
-
-          <div className="code-boxes">
+        <section style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <span id="code-label" style={{ fontWeight: 700 }}>
+            Have a room code?
+          </span>
+          <div className="code-boxes" role="group" aria-labelledby="code-label">
             {code.map((ch, i) => (
               <input
                 key={i}
@@ -105,6 +98,7 @@ export default function Home() {
                   boxes.current[i] = el;
                 }}
                 value={ch}
+                placeholder=" "
                 inputMode="text"
                 autoCapitalize="characters"
                 aria-label={`Room code character ${i + 1}`}
@@ -121,38 +115,34 @@ export default function Home() {
             ))}
           </div>
           <button className="btn ghost" onClick={join} disabled={!name.trim() || code.join("").length !== 6 || !!busy}>
-            {busy === "join" ? "Joining…" : "Join room"}
+            {busy === "join" ? "Joining…" : "Join"}
           </button>
-
-          {error && (
-            <div role="alert" style={{ color: "var(--danger)", fontSize: 14, textAlign: "center" }}>
-              {error}
-            </div>
+          {!name.trim() && code.join("").length === 6 && (
+            <span className="muted" style={{ fontSize: 14 }}>Add your name above to join.</span>
           )}
         </section>
 
-        <section className="muted" style={{ fontSize: 13, lineHeight: 1.6, textAlign: "center" }}>
-          <b style={{ color: "var(--correct)" }}>Green</b> = right letter, right spot ·{" "}
-          <b style={{ color: "var(--present)" }}>Amber</b> = in the word, wrong spot.
-          <br />
-          Points: 100 for a first-guess solve, then 85, 70, 55, 40, 25. Stuck? Hints unlock on tries 5 and 6 — but each one halves your points.
-        </section>
+        {error && (
+          <div role="alert" style={{ color: "var(--ink)", background: "var(--alert)", padding: "10px 14px", borderRadius: 12, fontWeight: 600 }}>
+            {error}
+          </div>
+        )}
       </div>
     </main>
   );
 }
 
+/** Two rows of tossed letter blocks. The one loud element on the page. */
 function Logo() {
-  const word = "WORDRACE";
   return (
-    <h1 className="display" style={{ margin: 0, display: "flex", justifyContent: "center", gap: 4 }} aria-label="Wordrace">
-      {[...word].map((ch, i) => (
-        <span
-          key={i}
-          className={`tile ${i < 4 ? "c" : i === 5 ? "p" : "a"} reveal`}
-          style={{ ["--tile" as string]: "38px", animationDelay: `${i * 90}ms` }}
-        >
-          {ch}
+    <h1 className="logo" aria-label="Wordrace">
+      {["WORD", "RACE"].map((part) => (
+        <span key={part} className="logo-row" aria-hidden>
+          {[...part].map((ch, i) => (
+            <span key={i} className="tile filled">
+              {ch}
+            </span>
+          ))}
         </span>
       ))}
     </h1>
