@@ -123,7 +123,7 @@ export default function Home() {
         </section>
 
         {error && (
-          <div role="alert" style={{ color: "var(--ink)", background: "var(--alert)", padding: "10px 14px", borderRadius: 12, fontWeight: 600 }}>
+          <div role="alert" style={{ color: "#fff", background: "var(--alert)", padding: "10px 14px", borderRadius: 12, fontWeight: 600 }}>
             {error}
           </div>
         )}

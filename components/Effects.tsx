@@ -28,7 +28,7 @@ export function Countdown({ startAt, onDone }: { startAt: number; onDone: () => 
   );
 }
 
-const COLORS = ["#19a35b", "#f5b82e", "#f6f4ee", "#ff6b5e", "#0e1446"];
+const COLORS = ["#1f8a4c", "#e7a817", "#7b1e2e", "#172561", "#8a8371"];
 
 function makePieces() {
   return Array.from({ length: 90 }, (_, i) => ({

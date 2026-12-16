@@ -1,10 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque } from "next/font/google";
+import { Atkinson_Hyperlegible_Next } from "next/font/google";
 import "./globals.css";
 import { WakingBanner } from "@/components/WakingBanner";
 
-// One family for everything: narrow heavy cuts for blocks and numbers, normal width for text.
-const brico = Bricolage_Grotesque({ variable: "--font-brico", subsets: ["latin"], axes: ["wdth", "opsz"] });
+// One family, chosen for legibility: room codes get read aloud and typed, so Q/O, I/1, B/8 must never blur.
+const main = Atkinson_Hyperlegible_Next({ variable: "--font-main", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "Wordrace",
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#2440d8",
+  themeColor: "#f7f2e6",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -20,7 +20,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={brico.variable}>
+    <html lang="en" className={main.variable}>
       <body>
         <WakingBanner />
         {children}

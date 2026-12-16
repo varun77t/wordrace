@@ -324,7 +324,7 @@ export default function RoomClient() {
               )}
               {playing && me?.status === "solved" && revealed === guesses.length && (
                 <p className="muted" style={{ margin: 0, textAlign: "center" }}>
-                  Solved in {formatMs(me.solved_ms)} for <b style={{ color: "var(--chalk)" }}>{roundPoints(me)} points</b>. Waiting for the others.
+                  Solved in {formatMs(me.solved_ms)} for <b style={{ color: "var(--wine)" }}>{roundPoints(me)} points</b>. Waiting for the others.
                 </p>
               )}
               {playing && me?.status === "failed" && reveal && revealed === guesses.length && <AnswerReveal reveal={reveal} />}
@@ -394,7 +394,7 @@ function TopBar({ code, round, onLeave, right }: { code: string; round: number; 
         Wordrace
       </Link>
       <span style={{ display: "flex", alignItems: "baseline", gap: 8, whiteSpace: "nowrap", overflow: "hidden" }}>
-        <b className="display" style={{ fontSize: 15, background: "var(--chalk)", color: "var(--ink)", padding: "2px 7px", borderRadius: 7 }} aria-label={`Room ${code}`}>
+        <b className="display" style={{ fontSize: 15, background: "var(--navy)", color: "var(--block)", padding: "2px 7px", borderRadius: 7 }} aria-label={`Room ${code}`}>
           {code}
         </b>
         {round > 0 && <span className="muted hide-narrow" style={{ fontSize: 14 }}>Round {round}</span>}
