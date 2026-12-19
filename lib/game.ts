@@ -79,18 +79,46 @@ function bestRow(rows: Pattern[]): [number, number] {
   return best;
 }
 
-/** Points for solving on guess 1..6. Fewer guesses = more points. */
-export const GUESS_POINTS = [100, 85, 70, 55, 40, 25] as const;
+/** Each of the three parts of a round score is worth up to this much. */
+export const PART_MAX = 100;
+/** Speed points halve every this many milliseconds after "Go". */
+export const SPEED_HALF_LIFE_MS = 90_000;
 
-/** This round's points: solvers earn GUESS_POINTS for their guess count, and each hint used
- *  halves it (so hints are a last resort, not a shortcut). Not solving earns 0. */
-export function roundPoints(p: Pick<PublicPlayer, "status" | "rows" | "hints_used">): number {
-  if (p.status !== "solved") return 0;
-  const base = GUESS_POINTS[Math.min(p.rows.length, MAX_GUESSES) - 1] ?? 0;
-  return Math.floor(base / 2 ** (p.hints_used ?? 0));
+export interface ScoreParts {
+  tries: number;
+  speed: number;
+  hints: number;
+  total: number;
 }
 
-/** Round ranking: most points first (fewest guesses, fewest hints), faster solve breaks ties;
+const NO_SCORE: ScoreParts = { tries: 0, speed: 0, hints: 0, total: 0 };
+
+/** A solver's round score is three equally weighted parts, each 0..100, added together:
+ *    tries = 100 × (7 − n) / 6        n = the try they solved on (1..6)
+ *    speed = 100 × 2^(−t / 90s)       t = time from "Go" to the correct guess
+ *    hints = 100 × (1 − h / 2)        h = hints used (0..2)
+ *  Parts are added, not multiplied, so no single part can wipe out the others.
+ *  Not solving scores 0. */
+export function scoreParts(p: Pick<PublicPlayer, "status" | "rows" | "hints_used" | "solved_ms">): ScoreParts {
+  if (p.status !== "solved") return NO_SCORE;
+  const n = Math.min(Math.max(p.rows.length, 1), MAX_GUESSES);
+  const t = Math.max(p.solved_ms ?? 0, 0);
+  const h = Math.min(Math.max(p.hints_used ?? 0, 0), MAX_HINTS);
+  const tries = Math.round((PART_MAX * (MAX_GUESSES + 1 - n)) / MAX_GUESSES);
+  const speed = Math.round(PART_MAX * 2 ** (-t / SPEED_HALF_LIFE_MS));
+  const hints = Math.round(PART_MAX * (1 - h / MAX_HINTS));
+  return { tries, speed, hints, total: tries + speed + hints };
+}
+
+/** This round's points (out of 300). */
+export function roundPoints(p: Pick<PublicPlayer, "status" | "rows" | "hints_used" | "solved_ms">): number {
+  return scoreParts(p).total;
+}
+
+/** Points each hint costs. */
+export const HINT_COST = PART_MAX / MAX_HINTS;
+
+/** Round ranking: most points first (tries + speed + hints), faster solve breaks ties;
  *  players who didn't solve follow, ranked by their best row. */
 export function rankPlayers<T extends Pick<PublicPlayer, "status" | "solved_ms" | "rows" | "hints_used" | "joined_at">>(
   players: T[]

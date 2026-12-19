@@ -1,5 +1,5 @@
 "use client";
-import { HINT_UNLOCK_AFTER, MAX_HINTS, hintUnlocked } from "@/lib/game";
+import { HINT_COST, HINT_UNLOCK_AFTER, MAX_HINTS, hintUnlocked } from "@/lib/game";
 
 export interface Hint {
   kind: "synonym" | "meaning";
@@ -39,7 +39,7 @@ export function Hints({
           let text: string;
           if (!unlocked) text = `🔒 Unlocks on try ${HINT_UNLOCK_AFTER[i] + 1}`;
           else if (busy && isNext) text = "Revealing…";
-          else if (isNext) text = "Tap to reveal (halves your points)";
+          else if (isNext) text = `Tap to reveal (costs ${HINT_COST} points)`;
           else text = "Use hint 1 first";
           return (
             <button

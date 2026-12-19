@@ -8,7 +8,7 @@ import {
   WORD_LENGTH,
   formatMs,
   rankPlayers,
-  roundPoints,
+  scoreParts,
   type PublicPlayer,
   type PublicRoom,
 } from "@/lib/game";
@@ -323,9 +323,13 @@ export default function RoomClient() {
                 />
               )}
               {playing && me?.status === "solved" && revealed === guesses.length && (
-                <p className="muted" style={{ margin: 0, textAlign: "center" }}>
-                  Solved in {formatMs(me.solved_ms)} for <b style={{ color: "var(--wine)" }}>{roundPoints(me)} points</b>. Waiting for the others.
-                </p>
+                <div className="muted" style={{ margin: 0, textAlign: "center" }}>
+                  <p style={{ margin: 0 }}>
+                    Solved in {formatMs(me.solved_ms)} on try {me.rows.length} for{" "}
+                    <b style={{ color: "var(--wine)" }}>{scoreParts(me).total} points</b>. Waiting for the others.
+                  </p>
+                  <ScoreLine p={me} />
+                </div>
               )}
               {playing && me?.status === "failed" && reveal && revealed === guesses.length && <AnswerReveal reveal={reveal} />}
               {/* Small flexible gap: keyboard sits just under the hints, not pinned to the bottom edge */}
@@ -486,6 +490,16 @@ function Avatar({ name }: { name: string }) {
   );
 }
 
+/** "50 tries + 71 speed + 100 no hints": the three parts of a solver's round score. */
+function ScoreLine({ p }: { p: PublicPlayer }) {
+  const s = scoreParts(p);
+  return (
+    <span className="muted" style={{ display: "block", fontSize: 12, fontVariantNumeric: "tabular-nums" }}>
+      {s.tries} tries + {s.speed} speed + {s.hints} hints
+    </span>
+  );
+}
+
 function Results({
   room,
   players,
@@ -561,8 +575,11 @@ function Results({
               <span className={`tile ${i === 0 && p.status === "solved" ? "p" : "filled"}`} style={{ ["--tile" as string]: "26px", ["--lift" as string]: "2px", fontSize: 16 }}>
                 {i + 1}
               </span>
-              <span style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis" }}>
-                {p.name} {p.hints_used > 0 && <span title="hints used">{"💡".repeat(p.hints_used)}</span>}
+              <span style={{ minWidth: 0 }}>
+                <span style={{ display: "block", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {p.name} {p.hints_used > 0 && <span title="hints used">{"💡".repeat(p.hints_used)}</span>}
+                </span>
+                {p.status === "solved" && <ScoreLine p={p} />}
               </span>
               <span className="muted" style={{ fontSize: 13 }}>
                 {p.status === "solved" ? `${p.rows.length}/${MAX_GUESSES}` : "X/6"}
@@ -572,14 +589,17 @@ function Results({
               </span>
               <span
                 className="display"
-                style={{ fontWeight: 800, textAlign: "right", color: roundPoints(p) > 0 ? "var(--text)" : "var(--muted)" }}
-                title={p.hints_used > 0 ? "Each hint halved the points" : undefined}
+                style={{ fontWeight: 800, textAlign: "right", color: scoreParts(p).total > 0 ? "var(--text)" : "var(--muted)" }}
               >
-                +{roundPoints(p)}
+                +{scoreParts(p).total}
               </span>
             </li>
           ))}
         </ol>
+
+        <p className="muted" style={{ fontSize: 12, margin: "8px 0 0" }}>
+          Each part is out of 100. Tries: fewer is better. Speed: halves every 90 seconds. Hints: each one costs 50.
+        </p>
 
         {room.round > 1 || standings.some((p) => p.score > 0) ? (
           <>
